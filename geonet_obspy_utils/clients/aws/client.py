@@ -30,7 +30,7 @@ class Client(object):
     (only for GeoNet) data.
     """
 
-    def __init__(self, client_name="GEONET"):
+    def __init__(self, client_name="GEONET", max_threads=1):
         """
         Initialize the client with the  configuration loaded from a YAML file.
 
@@ -44,6 +44,9 @@ class Client(object):
         :type client_name: str
         :param client_name: Name of the client to initialize. Must match a key
             in the YAML config file.
+        :type max_threads: int
+        :param max_threads: Number of threads to use for downloads. Can be 
+            overloaded later in individual argument calls.
 
         """
 
@@ -64,6 +67,7 @@ class Client(object):
         self.waveform_dir = self.config["waveform_dir"]
         self.year_day_format = self.config["year_day_format"]
         self.mseed_file_format = self.config["mseed_file_format"]
+        self.max_threads = max_threads
 
     @property
     def _s3(self):
@@ -116,7 +120,7 @@ class Client(object):
         return file_list
 
     def get_waveforms(self, network, station, location, channel, starttime,
-                      endtime, filename=None, max_threads=1):
+                      endtime, filename=None, max_threads=None):
         """
         Fetch MiniSEED waveform data from AWS S3 bucket.
 
@@ -165,7 +169,10 @@ class Client(object):
             instead of being parsed to an ObsPy object. Thus it will contain
             the raw data from the webservices.
         """
-
+        # If max_threads is not set at calltime, then default to the 
+        # objects default threading state.
+        max_threads = max_threads or self.max_threads  
+                          
         if (not isinstance(starttime, UTCDateTime) or
                 not isinstance(endtime, UTCDateTime)):
             raise ValueError("starttime and endtime must be" +
@@ -267,7 +274,7 @@ class Client(object):
                    maxlatitude=None, minlongitude=None, maxlongitude=None,
                    mindepth=None, maxdepth=None, minmagnitude=None,
                    maxmagnitude=None, eventid=None, filename=None,
-                   max_threads=1, **kwargs):
+                   max_threads=None, **kwargs):
         """
         Get event information from GeoNet AWS S3 bucket.
 
@@ -323,6 +330,10 @@ class Client(object):
             instead of being parsed to an ObsPy object. Thus it will contain
             the raw data from the webservices.
         """
+        # If max_threads is not set at calltime, then default to the 
+        # objects default threading state.
+        max_threads = max_threads or self.max_threads  
+        
         if eventid:
             try:
                 bin_obj = self._s3_event.Object(eventid+".xml") \
