@@ -1,0 +1,15 @@
+name: test
+channels:
+  - conda-forge
+dependencies:
+  - obspy
+  - boto3
+  - pyyaml
+  - numpy
+  - pandas
+  - parse
+  - pytest
+  - pytest-xdist  # Use for distributing testing to speed up
+  - pip
+  - pip:
+    - mseedlib
