@@ -22,6 +22,7 @@ import requests
 from io import StringIO, BytesIO
 from parse import parse
 from itertools import product
+from functools import lru_cache
 
 
 class Client(object):
@@ -96,6 +97,7 @@ class Client(object):
 
         return event_bob.Bucket(self.event_bucket_name)
 
+    @lru_cache(maxsize=365)
     def _list_available_files(self, prefix):
         """
         List files under the given prefix using boto3 and anonymous access.
@@ -298,8 +300,9 @@ class Client(object):
             return _fix_mseed_timing(mstl.traceids())
 
         with ThreadPoolExecutor(max_workers=max_threads) as executor:
+            # Work on set to remove possible duplicate files.
             futures = [executor.submit(download_file, f)
-                       for f in paths_to_download]
+                       for f in set(paths_to_download)]
             for future in as_completed(futures):
                 day_st = future.result()
                 st += day_st
